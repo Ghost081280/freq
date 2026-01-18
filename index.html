@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Freq</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Space Grotesk', sans-serif;
+            background: #0a0a0b;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            width: 100%;
+            max-width: 400px;
+        }
+        
+        .logo {
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: lowercase;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffa500 50%, #ff6b6b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+        }
+        
+        .tagline {
+            font-size: 0.7rem;
+            font-weight: 300;
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            color: #444;
+            margin-bottom: 3rem;
+        }
+        
+        .tap-zone {
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #111113, #0a0a0b);
+            box-shadow: 
+                0 0 80px rgba(255, 107, 107, 0.05),
+                inset 0 0 40px rgba(0, 0, 0, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        
+        .tap-zone::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 1px solid #222;
+            transition: all 0.3s ease;
+        }
+        
+        .tap-zone:active {
+            transform: scale(0.96);
+        }
+        
+        .tap-zone.listening::before {
+            border-color: #333;
+            animation: pulse-border 2s ease-in-out infinite;
+        }
+        
+        .tap-zone.signal-sent {
+            animation: pulse-out 0.4s ease-out;
+        }
+        
+        .tap-zone.signal-sent::before {
+            border-color: rgba(255, 107, 107, 0.5);
+        }
+        
+        .tap-zone.matched {
+            background: linear-gradient(145deg, #1a1512, #0a0908);
+            box-shadow: 
+                0 0 100px rgba(255, 107, 107, 0.2),
+                inset 0 0 40px rgba(0, 0, 0, 0.6);
+        }
+        
+        .tap-zone.matched::before {
+            border-color: rgba(255, 107, 107, 0.6);
+        }
+        
+        .tap-zone.cooldown {
+            opacity: 0.5;
+            pointer-events: none;
+        }
+        
+        @keyframes pulse-border {
+            0%, 100% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% { 
+                transform: scale(1.03);
+                opacity: 0.5;
+            }
+        }
+        
+        @keyframes pulse-out {
+            0% { 
+                box-shadow: 
+                    0 0 80px rgba(255, 107, 107, 0.05),
+                    inset 0 0 40px rgba(0, 0, 0, 0.6);
+            }
+            50% { 
+                box-shadow: 
+                    0 0 120px rgba(255, 107, 107, 0.2),
+                    inset 0 0 40px rgba(0, 0, 0, 0.6);
+            }
+            100% { 
+                box-shadow: 
+                    0 0 80px rgba(255, 107, 107, 0.05),
+                    inset 0 0 40px rgba(0, 0, 0, 0.6);
+            }
+        }
+        
+        .tap-icon {
+            width: 70px;
+            height: 70px;
+            opacity: 0.3;
+            transition: opacity 0.3s ease;
+        }
+        
+        .tap-zone:hover .tap-icon {
+            opacity: 0.5;
+        }
+        
+        .tap-zone.signal-sent .tap-icon {
+            opacity: 0.7;
+        }
+        
+        .tap-zone.matched .tap-icon {
+            opacity: 0.9;
+        }
+        
+        .tap-icon path {
+            stroke: url(#iconGradient);
+        }
+        
+        .status {
+            margin-top: 3rem;
+            text-align: center;
+        }
+        
+        .status-text {
+            font-size: 0.85rem;
+            font-weight: 400;
+            color: #444;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+        }
+        
+        .status-text.active {
+            color: #666;
+        }
+        
+        .status-text.matched {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffa500 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .instructions {
+            position: fixed;
+            bottom: 2rem;
+            text-align: center;
+            color: #333;
+            font-size: 0.7rem;
+            letter-spacing: 0.08em;
+            line-height: 2;
+        }
+        
+        .instructions span {
+            color: #555;
+        }
+        
+        .debug {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            background: rgba(0,0,0,0.9);
+            border: 1px solid #1a1a1a;
+            padding: 1rem;
+            font-size: 0.65rem;
+            color: #555;
+            font-family: 'Space Grotesk', monospace;
+            max-width: 180px;
+            border-radius: 8px;
+        }
+        
+        .debug-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.4rem;
+        }
+        
+        .debug-label {
+            color: #333;
+        }
+        
+        .debug-value {
+            color: #666;
+        }
+        
+        .debug-value.detected {
+            color: #ff6b6b;
+        }
+        
+        .freq-bar {
+            height: 3px;
+            background: #111;
+            margin-top: 0.6rem;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .freq-level {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #333, #555);
+            transition: width 0.1s ease;
+        }
+        
+        .freq-level.detected {
+            background: linear-gradient(90deg, #ff6b6b, #ffa500);
+        }
+        
+        .start-overlay {
+            position: fixed;
+            inset: 0;
+            background: #0a0a0b;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+        
+        .start-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+        }
+        
+        .start-logo {
+            font-size: 3rem;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            text-transform: lowercase;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffa500 50%, #ff6b6b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 3rem;
+        }
+        
+        .start-btn {
+            padding: 1rem 3rem;
+            background: transparent;
+            border: 1px solid #ff6b6b33;
+            color: #ff6b6b;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 500;
+            letter-spacing: 0.2em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-radius: 4px;
+        }
+        
+        .start-btn:hover {
+            border-color: #ff6b6b66;
+            background: #ff6b6b11;
+        }
+        
+        .start-note {
+            margin-top: 1.5rem;
+            color: #333;
+            font-size: 0.7rem;
+            letter-spacing: 0.1em;
+        }
+
+        /* Ripple effect on signal detection */
+        .ripple {
+            position: absolute;
+            width: 220px;
+            height: 220px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            animation: ripple-out 1s ease-out forwards;
+            pointer-events: none;
+        }
+        
+        @keyframes ripple-out {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: scale(1.8);
+                opacity: 0;
+            }
+        }
+        
+        .match-text {
+            position: absolute;
+            font-size: 1rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #ff6b6b 0%, #ffa500 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 0.25em;
+            text-transform: uppercase;
+            opacity: 0;
+            animation: fade-in-up 0.5s ease forwards;
+        }
+        
+        @keyframes fade-in-up {
+            0% {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .device-indicator {
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            font-size: 0.65rem;
+            color: #333;
+            letter-spacing: 0.1em;
+        }
+        
+        .device-indicator span {
+            color: #ff6b6b;
+        }
+    </style>
+</head>
+<body>
+    <div class="start-overlay" id="startOverlay">
+        <div class="start-logo">freq</div>
+        <button class="start-btn" id="startBtn">Get Freq'd</button>
+        <p class="start-note">Microphone required</p>
+    </div>
+    
+    <div class="device-indicator">Device <span id="deviceType">-</span></div>
+    
+    <div class="container">
+        <div class="logo">freq</div>
+        <div class="tagline">what's your frequency</div>
+        
+        <div class="tap-zone" id="tapZone">
+            <svg class="tap-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                <defs>
+                    <linearGradient id="iconGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" style="stop-color:#ff6b6b"/>
+                        <stop offset="100%" style="stop-color:#ffa500"/>
+                    </linearGradient>
+                </defs>
+                <circle cx="12" cy="12" r="3" stroke="url(#iconGradient)"/>
+                <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke="url(#iconGradient)"/>
+            </svg>
+        </div>
+        
+        <div class="status">
+            <div class="status-text" id="statusText">Tap to freq</div>
+        </div>
+    </div>
+    
+    <div class="instructions">
+        <span>double tap</span> — send your freq<br>
+        <span>single tap</span> — go dark
+    </div>
+    
+    <div class="debug" id="debug">
+        <div class="debug-row">
+            <span class="debug-label">My Freq:</span>
+            <span class="debug-value" id="debugFreq">— Hz</span>
+        </div>
+        <div class="debug-row">
+            <span class="debug-label">Listening:</span>
+            <span class="debug-value" id="debugListening">No</span>
+        </div>
+        <div class="debug-row">
+            <span class="debug-label">Signal:</span>
+            <span class="debug-value" id="debugSignal">Idle</span>
+        </div>
+        <div class="debug-row">
+            <span class="debug-label">Detected:</span>
+            <span class="debug-value" id="debugDetected">—</span>
+        </div>
+        <div class="freq-bar">
+            <div class="freq-level" id="freqLevel"></div>
+        </div>
+    </div>
+
+    <script>
+        // === CONFIGURATION ===
+        const CONFIG = {
+            // Ultrasonic frequencies - using two different freqs so devices can distinguish self from other
+            FREQ_A: 18500,  // Device type A transmits this
+            FREQ_B: 19500,  // Device type B transmits this
+            DETECTION_THRESHOLD: 15,  // Amplitude threshold for detection
+            SAMPLE_RATE: 44100,
+            FFT_SIZE: 8192,  // Larger FFT for better frequency resolution
+            SIGNAL_DURATION: 3000,  // How long to broadcast signal (ms)
+            MATCH_WINDOW: 30000,  // Time window for mutual match (ms)
+            DOUBLE_TAP_DELAY: 400,  // Max ms between taps for double-tap
+            COOLDOWN: 1000,  // Cooldown between tap actions
+        };
+        
+        // Randomly assign this device as A or B
+        const DEVICE_TYPE = Math.random() > 0.5 ? 'A' : 'B';
+        const MY_FREQ = DEVICE_TYPE === 'A' ? CONFIG.FREQ_A : CONFIG.FREQ_B;
+        const OTHER_FREQ = DEVICE_TYPE === 'A' ? CONFIG.FREQ_B : CONFIG.FREQ_A;
+        
+        // === STATE ===
+        let audioContext = null;
+        let analyser = null;
+        let microphone = null;
+        let oscillator = null;
+        let gainNode = null;
+        let isListening = false;
+        let isTransmitting = false;
+        let lastTapTime = 0;
+        let tapCount = 0;
+        let tapTimeout = null;
+        let mySignalActive = false;
+        let mySignalTimestamp = 0;
+        let detectedSignalTimestamp = 0;
+        let matched = false;
+        let cooldown = false;
+        
+        // === DOM ELEMENTS ===
+        const startOverlay = document.getElementById('startOverlay');
+        const startBtn = document.getElementById('startBtn');
+        const tapZone = document.getElementById('tapZone');
+        const statusText = document.getElementById('statusText');
+        const deviceTypeEl = document.getElementById('deviceType');
+        const debugFreq = document.getElementById('debugFreq');
+        const debugListening = document.getElementById('debugListening');
+        const debugSignal = document.getElementById('debugSignal');
+        const debugDetected = document.getElementById('debugDetected');
+        const freqLevel = document.getElementById('freqLevel');
+        
+        // === INITIALIZATION ===
+        startBtn.addEventListener('click', async () => {
+            try {
+                await initAudio();
+                startOverlay.classList.add('hidden');
+                startListening();
+            } catch (err) {
+                console.error('Audio init failed:', err);
+                alert('Could not access microphone. Please allow microphone access and try again.');
+            }
+        });
+        
+        async function initAudio() {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)({
+                sampleRate: CONFIG.SAMPLE_RATE
+            });
+            
+            // Request microphone
+            const stream = await navigator.mediaDevices.getUserMedia({ 
+                audio: {
+                    echoCancellation: false,
+                    noiseSuppression: false,
+                    autoGainControl: false
+                }
+            });
+            
+            microphone = audioContext.createMediaStreamSource(stream);
+            analyser = audioContext.createAnalyser();
+            analyser.fftSize = CONFIG.FFT_SIZE;
+            analyser.smoothingTimeConstant = 0.3;
+            
+            microphone.connect(analyser);
+            
+            // Setup gain node for transmission
+            gainNode = audioContext.createGain();
+            gainNode.gain.value = 0;
+            gainNode.connect(audioContext.destination);
+            
+            // Update debug with device info
+            deviceTypeEl.textContent = DEVICE_TYPE;
+            debugFreq.textContent = `${MY_FREQ} Hz`;
+        }
+        
+        // === LISTENING ===
+        function startListening() {
+            isListening = true;
+            tapZone.classList.add('listening');
+            debugListening.textContent = 'Yes';
+            statusText.textContent = 'Listening...';
+            statusText.classList.add('active');
+            
+            detectSignal();
+        }
+        
+        function detectSignal() {
+            if (!isListening) return;
+            
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            analyser.getByteFrequencyData(dataArray);
+            
+            // Find the bin for the OTHER device's frequency
+            const binIndex = Math.round(OTHER_FREQ / (CONFIG.SAMPLE_RATE / CONFIG.FFT_SIZE));
+            
+            // Check a small range around the target frequency
+            let maxAmplitude = 0;
+            for (let i = binIndex - 2; i <= binIndex + 2; i++) {
+                if (i >= 0 && i < bufferLength) {
+                    maxAmplitude = Math.max(maxAmplitude, dataArray[i]);
+                }
+            }
+            
+            // Update debug visualization
+            const normalizedLevel = Math.min(100, (maxAmplitude / 255) * 100);
+            freqLevel.style.width = `${normalizedLevel}%`;
+            
+            // Check for detection
+            if (maxAmplitude > CONFIG.DETECTION_THRESHOLD) {
+                freqLevel.classList.add('detected');
+                debugDetected.textContent = `${maxAmplitude} ✓`;
+                debugDetected.classList.add('detected');
+                
+                // Record detection timestamp
+                detectedSignalTimestamp = Date.now();
+                
+                // Create ripple effect
+                createRipple();
+                
+                // Check for match
+                checkForMatch();
+            } else {
+                freqLevel.classList.remove('detected');
+                debugDetected.textContent = `${maxAmplitude}`;
+                debugDetected.classList.remove('detected');
+            }
+            
+            requestAnimationFrame(detectSignal);
+        }
+        
+        // === TRANSMISSION ===
+        function transmitSignal() {
+            if (isTransmitting) return;
+            
+            isTransmitting = true;
+            mySignalActive = true;
+            mySignalTimestamp = Date.now();
+            
+            // Create oscillator at our frequency
+            oscillator = audioContext.createOscillator();
+            oscillator.type = 'sine';
+            oscillator.frequency.value = MY_FREQ;
+            
+            // Ramp up smoothly to avoid clicks
+            gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+            gainNode.gain.linearRampToValueAtTime(0.5, audioContext.currentTime + 0.05);
+            
+            oscillator.connect(gainNode);
+            oscillator.start();
+            
+            debugSignal.textContent = 'Transmitting';
+            tapZone.classList.add('signal-sent');
+            statusText.textContent = 'Freq sent...';
+            
+            // Stop after duration
+            setTimeout(() => {
+                stopTransmission();
+            }, CONFIG.SIGNAL_DURATION);
+        }
+        
+        function stopTransmission() {
+            if (!isTransmitting) return;
+            
+            // Ramp down smoothly
+            gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.05);
+            
+            setTimeout(() => {
+                if (oscillator) {
+                    oscillator.stop();
+                    oscillator.disconnect();
+                    oscillator = null;
+                }
+                isTransmitting = false;
+                debugSignal.textContent = 'Idle';
+                tapZone.classList.remove('signal-sent');
+                
+                if (!matched) {
+                    statusText.textContent = 'Listening...';
+                }
+            }, 60);
+        }
+        
+        function goDark() {
+            mySignalActive = false;
+            mySignalTimestamp = 0;
+            stopTransmission();
+            statusText.textContent = 'Gone dark';
+            debugSignal.textContent = 'Dark';
+            
+            setTimeout(() => {
+                if (!matched && isListening) {
+                    statusText.textContent = 'Listening...';
+                    debugSignal.textContent = 'Idle';
+                }
+            }, 2000);
+        }
+        
+        // === MATCHING ===
+        function checkForMatch() {
+            if (matched) return;
+            
+            // Check if both signals are active within the match window
+            const now = Date.now();
+            const mySignalRecent = mySignalActive && (now - mySignalTimestamp) < CONFIG.MATCH_WINDOW;
+            const theirSignalRecent = (now - detectedSignalTimestamp) < 1000; // They're actively transmitting now
+            
+            if (mySignalRecent && theirSignalRecent) {
+                triggerMatch();
+            }
+        }
+        
+        function triggerMatch() {
+            matched = true;
+            
+            // Visual feedback
+            tapZone.classList.add('matched');
+            statusText.textContent = 'Freq\'d!';
+            statusText.classList.add('matched');
+            
+            // Haptic feedback if available
+            if (navigator.vibrate) {
+                navigator.vibrate([100, 50, 100, 50, 200]);
+            }
+            
+            // Show match text
+            const matchText = document.createElement('div');
+            matchText.className = 'match-text';
+            matchText.textContent = 'Connected';
+            tapZone.appendChild(matchText);
+            
+            debugDetected.textContent = 'MATCH!';
+            
+            // Reset after showing match
+            setTimeout(() => {
+                resetMatch();
+            }, 5000);
+        }
+        
+        function resetMatch() {
+            matched = false;
+            mySignalActive = false;
+            mySignalTimestamp = 0;
+            detectedSignalTimestamp = 0;
+            
+            tapZone.classList.remove('matched');
+            statusText.textContent = 'Listening...';
+            statusText.classList.remove('matched');
+            
+            const matchText = tapZone.querySelector('.match-text');
+            if (matchText) matchText.remove();
+        }
+        
+        // === TAP HANDLING ===
+        tapZone.addEventListener('click', handleTap);
+        tapZone.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            handleTap();
+        });
+        
+        function handleTap() {
+            if (cooldown || !isListening) return;
+            
+            const now = Date.now();
+            
+            if (now - lastTapTime < CONFIG.DOUBLE_TAP_DELAY) {
+                // Double tap detected
+                clearTimeout(tapTimeout);
+                tapCount = 0;
+                handleDoubleTap();
+            } else {
+                // Potential single tap - wait to see if another comes
+                tapCount = 1;
+                tapTimeout = setTimeout(() => {
+                    if (tapCount === 1) {
+                        handleSingleTap();
+                    }
+                    tapCount = 0;
+                }, CONFIG.DOUBLE_TAP_DELAY);
+            }
+            
+            lastTapTime = now;
+        }
+        
+        function handleDoubleTap() {
+            console.log('Double tap - transmitting signal');
+            setCooldown();
+            transmitSignal();
+        }
+        
+        function handleSingleTap() {
+            console.log('Single tap - going dark');
+            setCooldown();
+            goDark();
+        }
+        
+        function setCooldown() {
+            cooldown = true;
+            tapZone.classList.add('cooldown');
+            setTimeout(() => {
+                cooldown = false;
+                tapZone.classList.remove('cooldown');
+            }, CONFIG.COOLDOWN);
+        }
+        
+        // === VISUAL EFFECTS ===
+        function createRipple() {
+            const ripple = document.createElement('div');
+            ripple.className = 'ripple';
+            tapZone.appendChild(ripple);
+            
+            setTimeout(() => {
+                ripple.remove();
+            }, 1000);
+        }
+        
+        // === PREVENT ZOOM ON DOUBLE TAP (iOS) ===
+        document.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 1) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+        
+        let lastTouch = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouch <= 300) {
+                e.preventDefault();
+            }
+            lastTouch = now;
+        }, false);
+    </script>
+</body>
+</html>
